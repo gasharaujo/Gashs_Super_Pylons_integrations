@@ -1,0 +1,20 @@
+{
+  "message.gash_super_pylons_integrations.processing_occupied": "The processing slot is already occupied.",
+  "message.gash_super_pylons_integrations.processing_incompatible": "Empty the pylon’s item storage before installing a spout. Machines cannot be installed in workshop or void pylons.",
+  "message.gash_super_pylons_integrations.super_required": "Install a Super Upgrade to use sandpaper.",
+  "message.gash_super_pylons_integrations.installed": "%s installed in the processing slot.",
+  "message.gash_super_pylons_integrations.removed": "Machine removed.",
+  "message.gash_super_pylons_integrations.output_pending": "Clear the output before removing the machine.",
+  "message.gash_super_pylons_integrations.drain_spout": "Drain the fluid before removing the spout.",
+  "message.gash_super_pylons_integrations.aux_select": "Processing pylon selected. Use the wrench on an auxiliary pylon.",
+  "message.gash_super_pylons_integrations.aux_linked": "Auxiliary pylon linked.",
+  "message.gash_super_pylons_integrations.aux_removed": "Auxiliary pylon unlinked.",
+  "message.gash_super_pylons_integrations.aux_invalid": "The auxiliary pylon is incompatible or out of range.",
+  "message.gash_super_pylons_integrations.aux_full": "The machine has reached its auxiliary limit or the pylon is already linked.",
+  "message.gash_super_pylons_integrations.aux_unsupported": "This machine does not accept auxiliary pylons.",
+  "message.gash_super_pylons_integrations.wire_missing": "The source pylon is unavailable.",
+  "message.gash_super_pylons_integrations.wire_distance": "The target is out of range.",
+  "message.gash_super_pylons_integrations.wire_incompatible": "This connection does not accept the wire’s resource.",
+  "message.gash_super_pylons_integrations.wire_connected": "Pedestal connection created.",
+  "message.gash_super_pylons_integrations.wire_removed": "Pedestal connection removed."
+}

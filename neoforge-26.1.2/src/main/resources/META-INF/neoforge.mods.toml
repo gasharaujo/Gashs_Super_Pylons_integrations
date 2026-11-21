@@ -1,0 +1,51 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "All Rights Reserved"
+issueTrackerURL = "https://github.com/gasharaujo/Gashs_Super_Pylons_integrations/issues"
+
+[[mods]]
+modId = "gash_super_pylons_integrations"
+version = "${version}"
+displayName = "Gash's Super Pylons Integrations"
+authors = "Gasharaujo"
+description = "Optional Create processing and Iron Pedestals connections for Super Pylons."
+
+[[mixins]]
+config = "gash_super_pylons_integrations.mixins.json"
+
+[[mixins]]
+config = "gash_super_pylons_integrations.renderstate.mixins.json"
+[[dependencies.gash_super_pylons_integrations]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.1.2.109,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.gash_super_pylons_integrations]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.1.2]"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.gash_super_pylons_integrations]]
+modId = "gash_super_pylons"
+type = "optional"
+versionRange = "[1.2.0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.gash_super_pylons_integrations]]
+modId = "create"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.gash_super_pylons_integrations]]
+modId = "ironpedestals"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"

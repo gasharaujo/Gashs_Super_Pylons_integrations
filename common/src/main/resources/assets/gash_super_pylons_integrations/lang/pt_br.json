@@ -1,0 +1,20 @@
+{
+  "message.gash_super_pylons_integrations.processing_occupied": "O slot de processamento já está ocupado.",
+  "message.gash_super_pylons_integrations.processing_incompatible": "Esvazie o armazenamento de itens do pylon para instalar um bico. Máquinas não podem ser instaladas em pylons de oficina ou descarte.",
+  "message.gash_super_pylons_integrations.super_required": "Instale um Super Upgrade para usar a lixa.",
+  "message.gash_super_pylons_integrations.installed": "%s instalado no slot de processamento.",
+  "message.gash_super_pylons_integrations.removed": "Máquina removida.",
+  "message.gash_super_pylons_integrations.output_pending": "Libere a saída antes de remover a máquina.",
+  "message.gash_super_pylons_integrations.drain_spout": "Drene o líquido antes de remover o bico.",
+  "message.gash_super_pylons_integrations.aux_select": "Pylon de processamento selecionado. Clique em um pylon auxiliar com a chave.",
+  "message.gash_super_pylons_integrations.aux_linked": "Pylon auxiliar vinculado.",
+  "message.gash_super_pylons_integrations.aux_removed": "Vínculo com o pylon auxiliar removido.",
+  "message.gash_super_pylons_integrations.aux_invalid": "O pylon auxiliar é incompatível ou está fora do alcance.",
+  "message.gash_super_pylons_integrations.aux_full": "O limite de auxiliares foi atingido ou o pylon já está vinculado.",
+  "message.gash_super_pylons_integrations.aux_unsupported": "Esta máquina não aceita pylons auxiliares.",
+  "message.gash_super_pylons_integrations.wire_missing": "Pylon de origem indisponível.",
+  "message.gash_super_pylons_integrations.wire_distance": "O destino está fora do alcance.",
+  "message.gash_super_pylons_integrations.wire_incompatible": "Esta conexão não aceita o recurso do cabo.",
+  "message.gash_super_pylons_integrations.wire_connected": "Conexão com o pedestal criada.",
+  "message.gash_super_pylons_integrations.wire_removed": "Conexão com o pedestal removida."
+}

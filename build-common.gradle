@@ -1,0 +1,63 @@
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+
+def versions = new Properties()
+rootProject.file('../versions.properties').withInputStream { versions.load(it) }
+version = versions.getProperty('gash_super_pylons_integrations')
+group = 'net.gasharaujo.pylonintegrations'
+base.archivesName = "gash_super_pylons_integrations-${loaderName}-${minecraftVersion}"
+def targetJava = providers.gradleProperty('javaVersion').get().toInteger()
+java.toolchain.languageVersion = JavaLanguageVersion.of(targetJava)
+
+sourceSets.main {
+    java.srcDir '../common/src/main/java'
+    resources.srcDir '../common/src/main/resources'
+    if (minecraftVersion != '26.1.2') java.srcDir '../legacy-client/src/main/java'
+}
+
+def pylonName = "gash_super_pylons-${loaderName}-${minecraftVersion}-1.2.0.jar"
+def pylonChecksums = [
+    'forge-1.20.1': '61bf394d383d792dbf2dfcef30ccebd1ed45243ed9abce070c953aa0e19cdfba',
+    'neoforge-1.21.1': '87cd3ec8e41599c7cd409e491608ba36b160e2fe4db5627efdea88cc728764c5',
+    'neoforge-26.1.2': '84c8566563f3d92877b41ee3470032b67b314d28be91f6de29bfe7d3f738f06f'
+]
+def siblingJar = file("../../Gash's Super Pylons/artifacts/${pylonName}")
+def configuredJar = providers.gradleProperty('superPylonsJar').orNull
+def cachedJar = layout.buildDirectory.file("dependencies/${pylonName}")
+def pylonJar = configuredJar ? files(configuredJar) : siblingJar.isFile() ? files(siblingJar) : files(cachedJar)
+if (!configuredJar && !siblingJar.isFile()) {
+    def download = tasks.register('downloadSuperPylons') {
+        inputs.property 'sha256', pylonChecksums["${loaderName}-${minecraftVersion}".toString()]
+        outputs.file cachedJar
+        doLast {
+            def target = cachedJar.get().asFile.toPath()
+            Files.createDirectories(target.parent)
+            def temporary = Files.createTempFile(target.parent, 'pylons-', '.tmp')
+            try {
+                def connection = new URI("https://github.com/gasharaujo/gash_super_pylons/releases/download/v1.2.0/${pylonName}").toURL().openConnection()
+                connection.connectTimeout = 15_000
+                connection.readTimeout = 30_000
+                connection.inputStream.withCloseable { Files.copy(it, temporary, StandardCopyOption.REPLACE_EXISTING) }
+                def checksum = MessageDigest.getInstance('SHA-256').digest(Files.readAllBytes(temporary)).encodeHex().toString()
+                if (checksum != pylonChecksums["${loaderName}-${minecraftVersion}".toString()]) {
+                    throw new GradleException("Checksum mismatch for ${pylonName}")
+                }
+                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING)
+            } finally {
+                Files.deleteIfExists(temporary)
+            }
+        }
+    }
+    pylonJar.builtBy(download)
+}
+dependencies { compileOnly pylonJar }
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = targetJava
+}
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/*.toml') { expand(version: project.version) }
+}
