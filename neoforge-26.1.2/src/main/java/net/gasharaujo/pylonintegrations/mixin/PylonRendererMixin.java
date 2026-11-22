@@ -6,6 +6,7 @@ import net.gasharaujo.pylonintegrations.CogwheelOrbit;
 import net.gasharaujo.pylonintegrations.CogwheelRenderState;
 import net.gasharaujo.pylonintegrations.CreateMachine;
 import net.gasharaujo.pylonintegrations.CreateProcessing;
+import net.gasharaujo.pylonintegrations.CrushingWheelRenderState;
 import net.gasharaujo.pylonintegrations.MachineUpgradeDisplay;
 import net.gasharaujo.pylonintegrations.Platform;
 import net.gasharaujo.superpylons.block.PylonUpgrade;
@@ -41,12 +42,12 @@ abstract class PylonRendererMixin {
         var upgrades = pylon.getInstalledUpgrades();
         var machine = CreateProcessing.installedMachine(pylon);
         if (machine.isEmpty()) return upgrades;
+        var kind = CreateMachine.of(machine);
         var minecraft = Minecraft.getInstance();
         var modelId = machine.get(DataComponents.ITEM_MODEL);
         if (modelId == null || minecraft.getResourceManager()
             .getResource(Identifier.fromNamespaceAndPath(modelId.getNamespace(), "items/" + modelId.getPath() + ".json")).isEmpty()) {
             // Create: Adapted can be installed without its separate client resource pack.
-            var kind = CreateMachine.of(machine);
             if (kind == null) return upgrades;
             Item fallback = switch (kind) {
                 case PRESS, COMPACTING -> Items.PISTON;
@@ -61,7 +62,7 @@ abstract class PylonRendererMixin {
             };
             machine = new ItemStack(fallback);
         }
-        var model = new ItemStackRenderState();
+        var model = kind == CreateMachine.CRUSHING_WHEEL ? new CrushingWheelRenderState() : new ItemStackRenderState();
         minecraft.getItemModelResolver().updateForTopItem(model, machine, ItemDisplayContext.NONE, pylon.getLevel(), null, 0);
         return new MachineUpgradeDisplay(upgrades, model);
     }

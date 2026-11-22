@@ -1,11 +1,14 @@
 package net.gasharaujo.pylonintegrations;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import java.util.AbstractList;
 import java.util.List;
 import net.gasharaujo.superpylons.block.PylonUpgrade;
 
 /** Adds the Processing slot to the renderer's list when the machine is owned by the addon. */
 public final class MachineUpgradeDisplay extends AbstractList<PylonUpgrade> {
+    private static final float CRUSHING_WHEEL_SCALE = 0.60F;
     private final List<PylonUpgrade> nativeUpgrades;
     private final int slot;
     private final Object model;
@@ -23,6 +26,11 @@ public final class MachineUpgradeDisplay extends AbstractList<PylonUpgrade> {
 
     public int slot() { return slot; }
     public Object model() { return model; }
+
+    public static void orientCrushingWheel(PoseStack pose) {
+        pose.mulPose(Axis.XP.rotationDegrees(90));
+        pose.scale(CRUSHING_WHEEL_SCALE, CRUSHING_WHEEL_SCALE, CRUSHING_WHEEL_SCALE);
+    }
 
     @Override
     public PylonUpgrade get(int index) {
