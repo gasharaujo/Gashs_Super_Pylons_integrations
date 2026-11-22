@@ -82,14 +82,11 @@ abstract class PylonMixin implements PylonIntegrationAccess {
         if (CreateProcessing.install(gspi$self(), player, hand)) callback.setReturnValue(true);
     }
 
-    @Inject(method = "tryRemoveUpgrade", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "tryRemoveUpgrade", at = @At("RETURN"), cancellable = true)
     private void gspi$remove(Player player, CallbackInfoReturnable<Boolean> callback) {
-        if (CreateProcessing.remove(gspi$self(), player)) callback.setReturnValue(true);
-    }
-
-    @Inject(method = "tryRemoveUpgrade", at = @At("RETURN"))
-    private void gspi$clearRemovedFilter(Player player, CallbackInfoReturnable<Boolean> callback) {
-        if (!gspi$self().hasFilter() && gspi$self().getLevel() instanceof ServerLevel) gspi$state.clearOutputFilter();
+        var pylon = gspi$self();
+        if (!pylon.hasFilter() && pylon.getLevel() instanceof ServerLevel) gspi$state.clearOutputFilter();
+        if (!callback.getReturnValueZ() && CreateProcessing.remove(pylon, player)) callback.setReturnValue(true);
     }
 
     @Inject(method = "applyUpgradeSetup", at = @At("RETURN"))

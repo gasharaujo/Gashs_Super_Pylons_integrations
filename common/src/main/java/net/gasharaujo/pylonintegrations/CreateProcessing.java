@@ -4,14 +4,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.gasharaujo.superpylons.block.PylonBlockEntityBase;
 import net.gasharaujo.superpylons.block.PylonUpgrade;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -23,7 +21,6 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.Fluids;
 
 public final class CreateProcessing {
@@ -425,7 +422,7 @@ public final class CreateProcessing {
                                      Recipe<?> recipe, List<ItemInput> items, List<FluidInput> fluids, boolean sequenced) {
         List<Ingredient> ingredients = Platform.ingredients(recipe);
         List<?> fluidIngredients = CreateApi.fluidIngredients(recipe);
-        if (ingredients.isEmpty() && fluidIngredients.isEmpty() || !heatMatches(pylon, server, CreateApi.heat(recipe))) return null;
+        if (ingredients.isEmpty() && fluidIngredients.isEmpty()) return null;
         var usedItems = new ArrayList<ItemUse>();
         if (kind == CreateMachine.DEPLOYER) {
             if (ingredients.size() != 2 || !sequenced && !ingredients.get(0).test(items.get(0).item()) ||
@@ -442,7 +439,7 @@ public final class CreateProcessing {
         int[] fluidUse = IngredientAllocation.match(fluidIngredients.stream().mapToInt(Platform::fluidRequirement).toArray(),
             fluids.stream().mapToInt(FluidInput::amount).toArray(),
             (ingredient, source) -> Platform.matchesFluid(fluidIngredients.get(ingredient), fluids.get(source)));
-        if (fluidUse == null) return null;
+        if (fluidUse == null || !heatMatches(pylon, server, CreateApi.requiredHeat(recipe))) return null;
         var usedFluids = new ArrayList<FluidUse>();
         for (int i = 0; i < fluids.size(); i++) {
             if (fluidUse[i] > 0) usedFluids.add(new FluidUse(fluids.get(i), fluidUse[i]));
@@ -466,19 +463,12 @@ public final class CreateProcessing {
         return matched;
     }
 
-    private static boolean heatMatches(PylonBlockEntityBase pylon, ServerLevel level, String requirement) {
-        if (requirement.equals("NONE")) return true;
+    private static boolean heatMatches(PylonBlockEntityBase pylon, ServerLevel level, Enum<?> requirement) {
+        if (requirement == null || requirement.name().equals("NONE")) return true;
+        BlockPos origin = pylon.getBlockPos();
+        if (CreateApi.suppliesHeat(level, origin.below(2), requirement)) return true;
         for (Direction direction : Direction.values()) {
-            BlockPos pos = pylon.getBlockPos().relative(direction);
-            if (!level.hasChunkAt(pos)) continue;
-            var state = level.getBlockState(pos);
-            if (!BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString().equals("create:blaze_burner")) continue;
-            for (Property<?> property : state.getProperties()) {
-                if (!property.getName().equals("blaze")) continue;
-                String heat = state.getValue(property).toString().toLowerCase(Locale.ROOT);
-                if (heat.equals("seething") || requirement.equals("HEATED") &&
-                    (heat.equals("fading") || heat.equals("kindled"))) return true;
-            }
+            if (CreateApi.suppliesHeat(level, origin.relative(direction), requirement)) return true;
         }
         return false;
     }

@@ -17,7 +17,7 @@ O addon pode carregar sozinho. Para usar uma integração, instale também o Sup
 3. Para vincular auxiliares, agache e clique no pylon da máquina com a chave do Super Pylons em modo de vínculo. Clique normalmente nos auxiliares com a chave. Repita no mesmo auxiliar para desvincular. Os auxiliares vinculados exibem cogwheels orbitando o núcleo.
 4. Forneça combustível em um inventário horizontal adjacente ou energia no pylon ou em outro pylon adjacente. Cada operação custa 200 ticks de combustível ou 1.000 FE, como no Processing original. Speed aumenta a frequência e Quantity aumenta as operações por ciclo.
 
-O alcance dos auxiliares começa em dois blocos e aumenta em um bloco por nível de Range. Use Shift e botão direito com a mão vazia para remover a máquina. Esvazie a saída pendente e drene o Spout antes de removê-lo.
+O alcance dos auxiliares começa em dois blocos e aumenta em um bloco por nível de Range. Use Shift e botão direito com a mão vazia para remover os upgrades na ordem normal do pylon e depois a máquina. Esvazie a saída pendente e drene o Spout antes de removê-lo.
 
 Instale o upgrade de Filtro em um pylon com máquina do Create para configurar a aba **Saída**. Ela tem sua própria lista de itens ou tags e pode aceitar ou bloquear os resultados. A aba **Entrada** mantém as regras de entrada do pylon. Se o resultado for bloqueado, a operação preserva os ingredientes e o combustível.
 
@@ -30,7 +30,7 @@ Instale o upgrade de Filtro em um pylon com máquina do Create para configurar a
 | Crushing Wheel, Millstone, Mechanical Saw e lixa | 0 | Item no principal. A lixa exige Super Upgrade e gasta durabilidade. |
 | Mechanical Mixer e prensagem com Basin | Sem limite fixo | Itens e fluidos no principal e nos auxiliares |
 
-A prensa usa a prensagem comum primeiro quando está sem auxiliares. Ela tenta compactar se o item não tiver receita de prensagem, ou usa o modo Basin quando houver auxiliares vinculados. Receitas quentes precisam de um Blaze Burner ativo adjacente. Um auxiliar pode usar os upgrades normais de armazenamento e tanque.
+A prensa usa a prensagem comum primeiro quando está sem auxiliares. Ela tenta compactar se o item não tiver receita de prensagem, ou usa o modo Basin quando houver auxiliares vinculados. Receitas Heated e Superheated aceitam calor no bloco adjacente ou até dois blocos diretamente abaixo do pylon. Burners de addons são reconhecidos quando fornecem calor pelo Basin ou pela API de aquecedores do Create. Um auxiliar pode usar os upgrades normais de armazenamento e tanque.
 
 ## Iron Pedestals
 
