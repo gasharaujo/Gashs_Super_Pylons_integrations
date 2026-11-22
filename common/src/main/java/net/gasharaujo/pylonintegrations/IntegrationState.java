@@ -15,6 +15,8 @@ public final class IntegrationState {
     private String machineData = "";
     private ItemStack machine;
     private CreateMachine kind;
+    private String outputFilterData = "";
+    private OutputFilter outputFilter;
     public Link owner;
     public final Set<Link> auxiliaries = new LinkedHashSet<>();
     public final Set<PedestalWire> pedestalWires = new LinkedHashSet<>();
@@ -58,6 +60,19 @@ public final class IntegrationState {
 
     public CreateMachine kind() { return kind; }
 
+    public OutputFilter outputFilter(Level level) {
+        if (outputFilter == null) {
+            outputFilter = new OutputFilter();
+            outputFilter.load(level, outputFilterData);
+        }
+        return outputFilter;
+    }
+
+    public void clearOutputFilter() {
+        outputFilter = null;
+        outputFilterData = "";
+    }
+
     public String appendTo(String upgrades, Level level) {
         var fields = new ArrayList<String>();
         if (machine != null && level != null && !machine.isEmpty()) machineData = Platform.writeItem(level, machine);
@@ -68,6 +83,8 @@ public final class IntegrationState {
         for (PedestalWire entry : pedestalWires) fields.add("w:" + entry.encode());
         for (String fluid : pendingFluids) fields.add("f:" + escape(fluid));
         if (pendingItems) fields.add("i:1");
+        if (outputFilter != null && level != null) outputFilterData = outputFilter.save(level);
+        if (!outputFilterData.isEmpty()) fields.add("x:" + escape(outputFilterData));
         if (fields.isEmpty()) return upgrades;
         return (upgrades.isEmpty() ? "" : upgrades + ",") + PREFIX + String.join(";", fields);
     }
@@ -81,6 +98,7 @@ public final class IntegrationState {
         pedestalWires.clear();
         pendingFluids.clear();
         pendingItems = false;
+        clearOutputFilter();
         for (String upgrade : upgrades.split(",")) {
             if (!upgrade.startsWith(PREFIX)) continue;
             for (String entry : upgrade.substring(PREFIX.length()).split(";")) readField(entry);
@@ -113,15 +131,16 @@ public final class IntegrationState {
                 if (!fluid.isEmpty()) pendingFluids.add(fluid);
             }
             case 'i' -> pendingItems = value.equals("1");
+            case 'x' -> outputFilterData = unescape(value);
             default -> { }
         }
     }
 
-    private static String escape(String value) {
+    static String escape(String value) {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(value.getBytes(StandardCharsets.UTF_8));
     }
 
-    private static String unescape(String value) {
+    static String unescape(String value) {
         try {
             return new String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8);
         } catch (IllegalArgumentException ignored) {

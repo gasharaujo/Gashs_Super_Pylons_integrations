@@ -1,9 +1,12 @@
 package net.gasharaujo.pylonintegrations.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.List;
 import net.gasharaujo.pylonintegrations.CogwheelOrbit;
 import net.gasharaujo.pylonintegrations.CreateProcessing;
+import net.gasharaujo.pylonintegrations.MachineUpgradeDisplay;
 import net.gasharaujo.pylonintegrations.Platform;
+import net.gasharaujo.superpylons.block.PylonUpgrade;
 import net.gasharaujo.superpylons.block.SuperPylonBlockEntity;
 import net.gasharaujo.superpylons.client.SuperPylonRenderer;
 import net.minecraft.client.Minecraft;
@@ -13,11 +16,20 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Pseudo
 @Mixin(value = SuperPylonRenderer.class, remap = false)
 abstract class PylonRendererMixin {
+    @Redirect(method = "renderStamps", at = @At(value = "INVOKE",
+        target = "Lnet/gasharaujo/superpylons/block/SuperPylonBlockEntity;getInstalledUpgrades()Ljava/util/List;"))
+    private static List<PylonUpgrade> gspi$displayMachine(SuperPylonBlockEntity pylon) {
+        var upgrades = pylon.getInstalledUpgrades();
+        var machine = CreateProcessing.installedMachine(pylon);
+        return machine.isEmpty() ? upgrades : new MachineUpgradeDisplay(upgrades, machine);
+    }
+
     @Inject(method = "render(Lnet/gasharaujo/superpylons/block/SuperPylonBlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II)V", at = @At("RETURN"))
     private void gspi$cogwheels(SuperPylonBlockEntity entity, float partial, PoseStack pose,
                                 MultiBufferSource buffers, int light, int overlay, CallbackInfo callback) {

@@ -29,6 +29,23 @@ import net.minecraft.world.level.material.Fluids;
 public final class CreateProcessing {
     private CreateProcessing() {}
 
+    public static ItemStack installedMachine(PylonBlockEntityBase pylon) {
+        if (pylon.getProcessing() != null) return ItemStack.EMPTY;
+        var state = PylonIntegrationAccess.of(pylon).integrations();
+        return state.installed() ? state.machine(pylon.getLevel()).copy() : ItemStack.EMPTY;
+    }
+
+    public static boolean hasOutputFilter(PylonBlockEntityBase pylon) {
+        if (!pylon.hasFilter()) return false;
+        var machine = PylonIntegrationAccess.of(pylon).integrations().kind();
+        return machine != null && machine.enabled();
+    }
+
+    private static boolean allowsOutput(PylonBlockEntityBase pylon, ItemStack item) {
+        return item.isEmpty() || !hasOutputFilter(pylon) ||
+            PylonIntegrationAccess.of(pylon).integrations().outputFilter(pylon.getLevel()).allows(item);
+    }
+
     public static void message(Player player, String key) {
         if (player.level() instanceof ServerLevel) {
             player.sendSystemMessage(Component.translatable("message.gash_super_pylons_integrations." + key));
@@ -316,7 +333,12 @@ public final class CreateProcessing {
                 if (CreateApi.ignoresAutomation(entry)) continue;
                 var recipe = Platform.recipe(entry);
                 var plan = createRecipe(pylon, server, kind, recipe, items, fluids);
-                if (plan != null) return plan;
+                if (plan == null || !allowsOutput(pylon, plan.display())) continue;
+                if (kind == CreateMachine.DEPLOYER && type.equals("item_application")) {
+                    // Manual application places block results in the world. The Deployer version returns them as items.
+                    return createRecipe(pylon, server, kind, CreateApi.asDeploying(entry), items, fluids);
+                }
+                return plan;
             }
         }
         if (kind == CreateMachine.MIXER && CreateApi.mixerAllowsCrafting()) {
@@ -324,21 +346,21 @@ public final class CreateProcessing {
                 if (!(Platform.recipe(entry) instanceof ShapelessRecipe crafting) || CreateApi.canCompress(crafting) ||
                     CreateApi.ignoresAutomation(entry)) continue;
                 var result = shapeless(pylon, server, crafting, items);
-                if (result != null) return result;
+                if (result != null && allowsOutput(pylon, result.display())) return result;
             }
         }
         if (kind == CreateMachine.SPOUT && access.integrationAllows(items.get(0).item())) {
             var item = items.get(0);
             var fluid = fluids.get(0);
             var filling = CreateApi.fill(server, item.item().copyWithCount(1), fluid);
-            if (filling != null) {
+            if (filling != null && allowsOutput(pylon, filling.result())) {
                 return new Plan(List.of(new ItemUse(item, 1, false)), List.of(new FluidUse(fluid, filling.amount())),
                     filling.result(), () -> List.of(filling.result()), List.of());
             }
         }
         if (kind == CreateMachine.SAW && !items.get(0).item().isEmpty()) {
             var item = items.get(0);
-            ItemStack out = Platform.stonecut(server, item.item().copyWithCount(1));
+            ItemStack out = Platform.stonecut(server, item.item().copyWithCount(1), result -> allowsOutput(pylon, result));
             if (!out.isEmpty()) return simple(item, 1, out);
         }
         if (kind == CreateMachine.COMPACTING) {
@@ -349,7 +371,7 @@ public final class CreateProcessing {
                     if (item.available() < count) continue;
                     var result = Platform.craft(server, width, width,
                         java.util.Collections.nCopies(count, item.item().copyWithCount(1)));
-                    if (!result.isEmpty()) return simple(item, count, result);
+                    if (!result.isEmpty() && allowsOutput(pylon, result)) return simple(item, count, result);
                 }
             }
         }
@@ -501,24 +523,29 @@ public final class CreateProcessing {
         for (Object fluid : plan.fluidResults()) {
             if (Platform.insertFluid(server, target, pylon.workDirection().getOpposite(), fluid, true) < Platform.fluidAmount(fluid)) return false;
         }
+        var remainders = new ArrayList<ItemStack>();
+        for (ItemUse use : plan.items()) {
+            if (use.damage()) continue;
+            var perItem = Platform.craftingRemainders(server, use.input().item());
+            for (int i = 0; i < use.count(); i++) remainders.addAll(perItem);
+        }
+        if (remainders.stream().anyMatch(item -> !allowsOutput(pylon, item))) return false;
         var results = new ArrayList<ItemStack>();
         if (!access.integrationFuel(server, null, () -> {
             var rolled = plan.results().get();
+            if (rolled.stream().anyMatch(item -> !allowsOutput(pylon, item))) return false;
             if (!consume(plan)) return false;
             results.addAll(rolled);
             return true;
         })) return false;
         for (ItemStack item : results) addOutput(access, item);
+        for (ItemStack remainder : remainders) addOutput(access, remainder);
         for (ItemUse use : plan.items()) {
             if (use.damage()) {
                 ItemStack tool = use.input().item().copyWithCount(1);
                 wear(tool);
                 if (!tool.isEmpty() && !use.input().pylon().isCreativeStorage()) {
                     PylonIntegrationAccess.of(use.input().pylon()).integrationRestore(tool);
-                }
-            } else {
-                for (int i = 0; i < use.count(); i++) {
-                    for (ItemStack remainder : Platform.craftingRemainders(server, use.input().item())) addOutput(access, remainder);
                 }
             }
         }

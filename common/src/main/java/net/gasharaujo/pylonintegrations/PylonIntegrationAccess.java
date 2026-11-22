@@ -8,6 +8,7 @@ import net.gasharaujo.superpylons.block.PylonBlockEntityBase;
 import net.gasharaujo.superpylons.block.PylonWire;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 
 public interface PylonIntegrationAccess {
@@ -16,6 +17,7 @@ public interface PylonIntegrationAccess {
     }
 
     IntegrationState integrations();
+    SimpleContainer integrationInputFilter();
     UUID integrationIdentity();
     boolean integrationPaused();
     boolean integrationAllows(ItemStack item);

@@ -16,6 +16,7 @@ import net.gasharaujo.superpylons.block.PylonWire;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -35,6 +36,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = PylonBlockEntityBase.class, remap = false)
 abstract class PylonMixin implements PylonIntegrationAccess {
     @Shadow @Final protected List<ItemStack> outputBuffer;
+    @Shadow @Final protected SimpleContainer filter;
     @Shadow private boolean contentsDropped;
     @Shadow abstract UUID wireId();
     @Shadow protected abstract void sync();
@@ -54,6 +56,7 @@ abstract class PylonMixin implements PylonIntegrationAccess {
     @Unique private PylonBlockEntityBase gspi$self() { return (PylonBlockEntityBase) (Object) this; }
 
     @Override public IntegrationState integrations() { return gspi$state; }
+    @Override public SimpleContainer integrationInputFilter() { return filter; }
     @Override public UUID integrationIdentity() { return wireId(); }
     @Override public boolean integrationPaused() { return automationPaused(); }
     @Override public boolean integrationAllows(ItemStack item) { return allowsItem(item); }
@@ -82,6 +85,16 @@ abstract class PylonMixin implements PylonIntegrationAccess {
     @Inject(method = "tryRemoveUpgrade", at = @At("HEAD"), cancellable = true)
     private void gspi$remove(Player player, CallbackInfoReturnable<Boolean> callback) {
         if (CreateProcessing.remove(gspi$self(), player)) callback.setReturnValue(true);
+    }
+
+    @Inject(method = "tryRemoveUpgrade", at = @At("RETURN"))
+    private void gspi$clearRemovedFilter(Player player, CallbackInfoReturnable<Boolean> callback) {
+        if (!gspi$self().hasFilter() && gspi$self().getLevel() instanceof ServerLevel) gspi$state.clearOutputFilter();
+    }
+
+    @Inject(method = "applyUpgradeSetup", at = @At("RETURN"))
+    private void gspi$clearOmittedFilter(Player player, String setup, CallbackInfo callback) {
+        if (!gspi$self().hasFilter()) gspi$state.clearOutputFilter();
     }
 
     @Inject(method = "install", at = @At("HEAD"), cancellable = true)

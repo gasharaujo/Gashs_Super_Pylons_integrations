@@ -16,6 +16,7 @@ import net.minecraft.world.level.Level;
 final class CreateApi {
     private static final String FAN_TYPES = "com.simibubi.create.content.kinetics.fan.processing.AllFanProcessingTypes";
     private static final String FILLING = "com.simibubi.create.content.fluids.transfer.GenericItemFilling";
+    private static final String MANUAL_APPLICATION = "com.simibubi.create.content.kinetics.deployer.ManualApplicationRecipe";
     private static final String PRESS = "com.simibubi.create.content.kinetics.press.MechanicalPressBlockEntity";
     private static final String RECIPE_TYPES = "com.simibubi.create.AllRecipeTypes";
     private static final String CONFIGS = "com.simibubi.create.infrastructure.config.AllConfigs";
@@ -45,6 +46,9 @@ final class CreateApi {
     static int amount(Object ingredient) { return (int) call(ingredient, "getRequiredAmount"); }
     static boolean matches(Object ingredient, Object stack) { return Boolean.TRUE.equals(call(ingredient, "test", stack)); }
     static boolean keepHeld(Recipe<?> recipe) { return Boolean.TRUE.equals(call(recipe, "shouldKeepHeldItem")); }
+    static Recipe<?> asDeploying(Object recipe) {
+        return Platform.unwrapRecipe(callStatic(MANUAL_APPLICATION, "asDeploying", recipe));
+    }
     static String heat(Recipe<?> recipe) {
         Object value = call(recipe, "getRequiredHeat");
         return value instanceof Enum<?> condition ? condition.name() : "NONE";

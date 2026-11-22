@@ -42,6 +42,11 @@ public final class Platform {
         return BuiltInRegistries.ITEM.getOptional(new ResourceLocation(name)).map(ItemStack::new).orElse(ItemStack.EMPTY);
     }
 
+    static boolean itemTagged(ItemStack item, String tag) {
+        var id = ResourceLocation.tryParse(tag);
+        return id != null && item.is(TagKey.create(Registries.ITEM, id));
+    }
+
     static boolean blockTagged(Block block, String tag) {
         return block.defaultBlockState().is(TagKey.create(Registries.BLOCK, new ResourceLocation(tag)));
     }
@@ -92,10 +97,10 @@ public final class Platform {
         return input;
     }
 
-    static ItemStack stonecut(ServerLevel level, ItemStack stack) {
+    static ItemStack stonecut(ServerLevel level, ItemStack stack, java.util.function.Predicate<ItemStack> allowed) {
         var input = new SimpleContainer(stack);
-        return level.getRecipeManager().getRecipeFor(RecipeType.STONECUTTING, input, level)
-            .map(recipe -> recipe.assemble(input, level.registryAccess())).orElse(ItemStack.EMPTY);
+        return level.getRecipeManager().getRecipesFor(RecipeType.STONECUTTING, input, level).stream()
+            .map(recipe -> recipe.assemble(input, level.registryAccess())).filter(allowed).findFirst().orElse(ItemStack.EMPTY);
     }
 
     static boolean canFill(ServerLevel level, BlockPos pos, Direction side, String kind) {

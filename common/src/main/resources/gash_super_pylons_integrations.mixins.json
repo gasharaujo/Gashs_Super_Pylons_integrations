@@ -4,7 +4,7 @@
   "package": "net.gasharaujo.pylonintegrations.mixin",
   "plugin": "net.gasharaujo.pylonintegrations.mixin.IntegrationMixins",
   "compatibilityLevel": "JAVA_17",
-  "mixins": ["PylonMixin", "PylonToolMixin", "PylonUpgradeMixin"],
-  "client": ["PylonRendererMixin"],
+  "mixins": ["PylonMixin", "PylonToolMixin", "PylonUpgradeMixin", "PylonFilterMenuMixin"],
+  "client": ["PylonRendererMixin", "PylonUpgradeStampsMixin", "PylonTooltipMixin", "PylonFilterScreenMixin"],
   "injectors": { "defaultRequire": 1 }
 }

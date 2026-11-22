@@ -1,4 +1,7 @@
 {
+  "tooltip.gash_super_pylons_integrations.processing": "Processing: %s",
+  "menu.gash_super_pylons_integrations.input": "Input",
+  "menu.gash_super_pylons_integrations.output": "Output",
   "message.gash_super_pylons_integrations.processing_occupied": "The processing slot is already occupied.",
   "message.gash_super_pylons_integrations.processing_incompatible": "Empty the pylon’s item storage before installing a spout. Machines cannot be installed in workshop or void pylons.",
   "message.gash_super_pylons_integrations.super_required": "Install a Super Upgrade to use sandpaper.",

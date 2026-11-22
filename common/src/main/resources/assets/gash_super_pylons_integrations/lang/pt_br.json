@@ -1,4 +1,7 @@
 {
+  "tooltip.gash_super_pylons_integrations.processing": "Processamento: %s",
+  "menu.gash_super_pylons_integrations.input": "Entrada",
+  "menu.gash_super_pylons_integrations.output": "Saída",
   "message.gash_super_pylons_integrations.processing_occupied": "O slot de processamento já está ocupado.",
   "message.gash_super_pylons_integrations.processing_incompatible": "Esvazie o armazenamento de itens do pylon para instalar um bico. Máquinas não podem ser instaladas em pylons de oficina ou descarte.",
   "message.gash_super_pylons_integrations.super_required": "Instale um Super Upgrade para usar a lixa.",

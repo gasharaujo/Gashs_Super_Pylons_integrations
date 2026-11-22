@@ -19,6 +19,8 @@ O addon pode carregar sozinho. Para usar uma integração, instale também o Sup
 
 O alcance dos auxiliares começa em dois blocos e aumenta em um bloco por nível de Range. Use Shift e botão direito com a mão vazia para remover a máquina. Esvazie a saída pendente e drene o Spout antes de removê-lo.
 
+Instale o upgrade de Filtro em um pylon com máquina do Create para configurar a aba **Saída**. Ela tem sua própria lista de itens ou tags e pode aceitar ou bloquear os resultados. A aba **Entrada** mantém as regras de entrada do pylon. Se o resultado for bloqueado, a operação preserva os ingredientes e o combustível.
+
 | Máquina | Auxiliares | Entradas |
 | --- | --- | --- |
 | Spout | 1 | Líquido no principal, item da esteira ou depot no auxiliar |
