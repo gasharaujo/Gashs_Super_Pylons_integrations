@@ -34,11 +34,10 @@ public final class CreateProcessing {
 
     public static boolean hasOutputFilter(PylonBlockEntityBase pylon) {
         if (!pylon.hasFilter()) return false;
-        var machine = PylonIntegrationAccess.of(pylon).integrations().kind();
-        return machine != null && machine.enabled();
+        return PylonIntegrationAccess.of(pylon).integrations().auxiliaryLimit() >= 0;
     }
 
-    private static boolean allowsOutput(PylonBlockEntityBase pylon, ItemStack item) {
+    static boolean allowsOutput(PylonBlockEntityBase pylon, ItemStack item) {
         return item.isEmpty() || !hasOutputFilter(pylon) ||
             PylonIntegrationAccess.of(pylon).integrations().outputFilter(pylon.getLevel()).allows(item);
     }
@@ -53,7 +52,8 @@ public final class CreateProcessing {
         if (pylon.isHub() || player.isSpectator()) return false;
         ItemStack held = player.getItemInHand(hand);
         CreateMachine kind = CreateMachine.of(held);
-        if (kind == null || !kind.enabled()) return false;
+        BotaniaMachine botania = BotaniaMachine.of(held);
+        if ((kind == null || !kind.enabled()) && (botania == null || !botania.enabled())) return false;
         if (!(pylon.getLevel() instanceof ServerLevel)) return true;
         var access = PylonIntegrationAccess.of(pylon);
         var state = access.integrations();
@@ -70,7 +70,7 @@ public final class CreateProcessing {
             return true;
         }
         state.setMachine(held.split(1));
-        if (kind == CreateMachine.SPOUT) access.integrationCapabilitiesChanged();
+        if (kind == CreateMachine.SPOUT || botania != null) access.integrationCapabilitiesChanged();
         access.integrationSync();
         player.sendSystemMessage(Component.translatable("message.gash_super_pylons_integrations.installed",
             state.machine(pylon.getLevel()).getHoverName()));
@@ -90,12 +90,17 @@ public final class CreateProcessing {
             message(player, "drain_spout");
             return true;
         }
+        if (state.botania() != null && pylon.getSpecialty() != PylonUpgrade.FLUID_STORAGE &&
+            (pylon.getFluidAmount() > 0 || BotaniaMana.hasRemainder(pylon))) {
+            message(player, "drain_tank");
+            return true;
+        }
         clearAuxiliaries(pylon);
         var machine = state.machine(server);
-        boolean spout = state.kind() == CreateMachine.SPOUT;
+        boolean tank = state.kind() == CreateMachine.SPOUT || state.botania() != null;
         state.setMachine(ItemStack.EMPTY);
         if (!machine.isEmpty()) player.getInventory().placeItemBackInInventory(machine);
-        if (spout) access.integrationCapabilitiesChanged();
+        if (tank) access.integrationCapabilitiesChanged();
         access.integrationSync();
         message(player, "removed");
         return true;
@@ -139,9 +144,9 @@ public final class CreateProcessing {
         var targetAccess = PylonIntegrationAccess.of(target);
         var targetState = targetAccess.integrations();
         if (player.isShiftKeyDown()) {
-            var machine = targetState.kind();
-            if (machine == null || !machine.enabled()) return false;
-            if (machine.auxiliaries() == 0 || machine == CreateMachine.PRESS && !CreateMachine.COMPACTING.enabled()) {
+            int limit = targetState.auxiliaryLimit();
+            if (limit < 0) return false;
+            if (limit == 0) {
                 message(player, "aux_unsupported");
                 return true;
             }
@@ -153,8 +158,8 @@ public final class CreateProcessing {
         if (source == null) return false;
         var sourceAccess = PylonIntegrationAccess.of(source);
         var state = sourceAccess.integrations();
-        var machine = state.kind();
-        if (machine == null || !machine.enabled()) return false;
+        int limit = state.auxiliaryLimit();
+        if (limit < 0) return false;
         var targetAnchor = anchor(target);
         if (state.auxiliaries.remove(targetAnchor)) {
             if (anchor(source).equals(targetState.owner)) targetState.owner = null;
@@ -163,7 +168,7 @@ public final class CreateProcessing {
             message(player, "aux_removed");
             return true;
         }
-        if (machine.auxiliaries() == 0 || machine == CreateMachine.PRESS && !CreateMachine.COMPACTING.enabled() ||
+        if (limit == 0 ||
             target.isHub() || target.isWorkshop() || target.auxiliaryMode() != null || targetState.installed() ||
             target.getProcessing() != null || !inRange(source, target)) {
             message(player, "aux_invalid");
@@ -171,7 +176,7 @@ public final class CreateProcessing {
         }
         state.auxiliaries.removeIf(link -> level.hasChunkAt(link.position()) && resolve(level, link) == null);
         if (targetState.owner != null && (activeOwner(target) != null || !level.hasChunkAt(targetState.owner.position())) ||
-            state.auxiliaries.size() >= machine.auxiliaries()) {
+            state.auxiliaries.size() >= limit) {
             message(player, "aux_full");
             return true;
         }
@@ -188,7 +193,7 @@ public final class CreateProcessing {
         var owner = resolve(target.getLevel(), state.owner);
         if (owner == null || !inRange(owner, target)) return null;
         var source = PylonIntegrationAccess.of(owner).integrations();
-        return source.kind() != null && source.auxiliaries.contains(anchor(target)) ? owner : null;
+        return source.installed() && source.auxiliaries.contains(anchor(target)) ? owner : null;
     }
 
     public static boolean isAuxiliary(PylonBlockEntityBase pylon) {
@@ -196,7 +201,15 @@ public final class CreateProcessing {
         var owner = activeOwner(pylon);
         if (owner == null) return false;
         var machine = PylonIntegrationAccess.of(owner).integrations().kind();
-        return machine.enabled() && (machine != CreateMachine.PRESS || CreateMachine.COMPACTING.enabled());
+        return machine != null && machine.enabled() && (machine != CreateMachine.PRESS || CreateMachine.COMPACTING.enabled());
+    }
+
+    public static boolean isBotaniaAuxiliary(PylonBlockEntityBase pylon) {
+        if (!BotaniaApi.enabled()) return false;
+        var owner = activeOwner(pylon);
+        if (owner == null) return false;
+        var machine = PylonIntegrationAccess.of(owner).integrations().botania();
+        return machine != null && machine.enabled();
     }
 
     public static void clearAuxiliaries(PylonBlockEntityBase pylon) {
@@ -223,7 +236,7 @@ public final class CreateProcessing {
         var access = PylonIntegrationAccess.of(pylon);
         var state = access.integrations();
         CreateMachine kind = state.kind();
-        if (kind == null && !state.pendingItems && state.pendingFluids.isEmpty()) return;
+        if (!state.installed() && !state.pendingItems && state.pendingFluids.isEmpty()) return;
         var speed = upgrade(pylon, PylonUpgrade.Slot.SPEED);
         int interval = speed == null ? 60 : speed.value();
         if (Math.floorMod(server.getGameTime(), interval) != Math.floorMod(pylon.getBlockPos().hashCode(), interval)) return;
@@ -239,21 +252,27 @@ public final class CreateProcessing {
         }
         flushFluids(pylon, server, target, state);
         if (!access.integrationOutputBuffer().isEmpty() || !state.pendingFluids.isEmpty()) return;
-        if (kind == null || !kind.enabled() || pylon.isWorkshop() || pylon.getProcessing() != null || pylon.isVoid() ||
-            (kind == CreateMachine.SANDPAPER && !pylon.hasSuperUpgrade()) || state.machine(server).isEmpty()) return;
+        if (pylon.isWorkshop() || pylon.getProcessing() != null || pylon.isVoid() || state.machine(server).isEmpty()) return;
+        var botania = state.botania();
+        if (kind == null && (botania == null || !botania.enabled() || out == null)) return;
+        if (kind != null && (!kind.enabled() || kind == CreateMachine.SANDPAPER && !pylon.hasSuperUpgrade())) return;
         var auxiliaries = new ArrayList<PylonBlockEntityBase>();
         for (Link link : state.auxiliaries) {
             var candidate = resolve(server, link);
             if (candidate != null && !candidate.isHub() && !candidate.isWorkshop() && candidate.getProcessing() == null &&
-                PylonIntegrationAccess.of(candidate).integrations().kind() == null &&
+                !PylonIntegrationAccess.of(candidate).integrations().installed() &&
                 anchor(pylon).equals(PylonIntegrationAccess.of(candidate).integrations().owner) && inRange(pylon, candidate)) {
                 auxiliaries.add(candidate);
             }
         }
-        if (kind == CreateMachine.PRESS && !auxiliaries.isEmpty() && CreateMachine.COMPACTING.enabled()) kind = CreateMachine.COMPACTING;
-        if (kind.auxiliaries() == 1 && auxiliaries.size() != 1) return;
         var quantity = upgrade(pylon, PylonUpgrade.Slot.QUANTITY);
         int amount = quantity == null ? 1 : quantity.value();
+        if (kind == null) {
+            BotaniaProcessing.tick(pylon, server, botania, auxiliaries, out, amount);
+            return;
+        }
+        if (kind == CreateMachine.PRESS && !auxiliaries.isEmpty() && CreateMachine.COMPACTING.enabled()) kind = CreateMachine.COMPACTING;
+        if (kind.auxiliaries() == 1 && auxiliaries.size() != 1) return;
         for (int i = 0; i < amount && !pylon.isRemoved(); i++) {
             try {
                 Plan plan = plan(pylon, server, kind, auxiliaries);
@@ -560,7 +579,7 @@ public final class CreateProcessing {
         if (tool.getDamageValue() >= tool.getMaxDamage()) tool.shrink(1);
     }
 
-    private static void addOutput(PylonIntegrationAccess access, ItemStack stack) {
+    static void addOutput(PylonIntegrationAccess access, ItemStack stack) {
         for (int remaining = stack.getCount(); !stack.isEmpty() && remaining > 0; remaining -= stack.getMaxStackSize()) {
             access.integrationOutputBuffer().add(stack.copyWithCount(Math.min(remaining, stack.getMaxStackSize())));
         }

@@ -22,9 +22,11 @@ public final class IntegrationConfig {
                 var defaults = new Properties();
                 defaults.setProperty("create", "true");
                 defaults.setProperty("iron_pedestals", "true");
+                defaults.setProperty("botania", "true");
                 for (CreateMachine machine : CreateMachine.values()) {
                     defaults.setProperty("create." + machine.configName(), "true");
                 }
+                for (BotaniaMachine machine : BotaniaMachine.values()) defaults.setProperty(machine.configKey(), "true");
                 try (var out = Files.newBufferedWriter(file)) {
                     defaults.store(out, "Set an integration or a machine to false and restart Minecraft.");
                 }

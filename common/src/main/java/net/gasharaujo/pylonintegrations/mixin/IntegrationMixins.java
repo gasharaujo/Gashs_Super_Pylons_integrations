@@ -12,8 +12,12 @@ public final class IntegrationMixins implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         try {
-            MixinService.getService().getBytecodeProvider().getClassNode(targetClassName);
-            return true;
+            if (mixinClassName.endsWith(".ManaLifecycleMixin") || mixinClassName.endsWith(".BotaniaFlowerMixin")) {
+                MixinService.getService().getBytecodeProvider().getClassNode("net.gasharaujo.superpylons.block.PylonBlockEntityBase");
+            }
+            var target = MixinService.getService().getBytecodeProvider().getClassNode(targetClassName);
+            return !mixinClassName.endsWith(".PylonUpgradeStampsMixin") ||
+                target.methods.stream().anyMatch(method -> method.name.equals("stamps"));
         } catch (ClassNotFoundException | IOException ignored) {
             return false;
         }

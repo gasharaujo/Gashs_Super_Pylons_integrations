@@ -2,6 +2,7 @@ package net.gasharaujo.pylonintegrations.mixin;
 
 import java.util.function.Consumer;
 import net.gasharaujo.pylonintegrations.CreateProcessing;
+import net.gasharaujo.pylonintegrations.PylonIntegrationAccess;
 import net.gasharaujo.superpylons.block.PylonBlockEntityBase;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -23,6 +24,7 @@ abstract class PylonTooltipMixin {
         }
         lines.accept(Component.translatable("tooltip.gash_super_pylons_integrations.processing",
             machine.getHoverName()).withStyle(ChatFormatting.BLUE));
+        if (PylonIntegrationAccess.of(pylon).integrations().botania() != null) return;
         double uses = pylon.getFuelUses();
         String amount = uses % 1 == 0 ? Long.toString((long) uses) : Double.toString(uses);
         lines.accept(Component.translatable("tooltip.gash_super_pylons.fuel_uses", amount));

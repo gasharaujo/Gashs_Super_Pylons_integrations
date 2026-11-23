@@ -11,6 +11,10 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(value = SuperPylonRenderer.State.class, remap = false)
 abstract class PylonRenderStateMixin implements CogwheelRenderState {
     @Unique private final ItemStackRenderState gspi$model = new ItemStackRenderState();
+    @Unique private final ItemStackRenderState[] gspi$petals = {
+        new ItemStackRenderState(), new ItemStackRenderState(), new ItemStackRenderState()
+    };
 
     @Override public ItemStackRenderState gspi$cogwheel() { return gspi$model; }
+    @Override public ItemStackRenderState[] gspi$petals() { return gspi$petals; }
 }

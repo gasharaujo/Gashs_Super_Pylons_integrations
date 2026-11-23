@@ -15,6 +15,10 @@ public final class IntegrationState {
     private String machineData = "";
     private ItemStack machine;
     private CreateMachine kind;
+    private BotaniaMachine botania;
+    int manaRemainder;
+    Object manaReceiver;
+    boolean manaPublished;
     private String outputFilterData = "";
     private OutputFilter outputFilter;
     public Link owner;
@@ -55,10 +59,19 @@ public final class IntegrationState {
     public void setMachine(ItemStack stack) {
         machine = stack;
         kind = CreateMachine.of(stack);
+        botania = BotaniaMachine.of(stack);
         machineData = "";
     }
 
     public CreateMachine kind() { return kind; }
+    public BotaniaMachine botania() { return botania; }
+
+    int auxiliaryLimit() {
+        if (kind != null && kind.enabled()) {
+            return kind == CreateMachine.PRESS && !CreateMachine.COMPACTING.enabled() ? 0 : kind.auxiliaries();
+        }
+        return botania != null && botania.enabled() ? botania.auxiliaries : -1;
+    }
 
     public OutputFilter outputFilter(Level level) {
         if (outputFilter == null) {
@@ -78,6 +91,8 @@ public final class IntegrationState {
         if (machine != null && level != null && !machine.isEmpty()) machineData = Platform.writeItem(level, machine);
         if (!machineData.isEmpty()) fields.add("m:" + escape(machineData));
         if (kind != null) fields.add("k:" + kind.name());
+        if (botania != null) fields.add("b:" + botania.name());
+        if (manaRemainder > 0) fields.add("u:" + manaRemainder);
         if (owner != null) fields.add("o:" + owner.encode());
         for (Link entry : auxiliaries) fields.add("a:" + entry.encode());
         for (PedestalWire entry : pedestalWires) fields.add("w:" + entry.encode());
@@ -93,6 +108,8 @@ public final class IntegrationState {
         machineData = "";
         machine = null;
         kind = null;
+        botania = null;
+        manaRemainder = 0;
         owner = null;
         auxiliaries.clear();
         pedestalWires.clear();
@@ -118,6 +135,13 @@ public final class IntegrationState {
                 }
             }
             case 'o' -> owner = Link.decode(value);
+            case 'b' -> {
+                try { botania = BotaniaMachine.valueOf(value); } catch (IllegalArgumentException ignored) { }
+            }
+            case 'u' -> {
+                try { manaRemainder = Math.max(0, Math.min(BotaniaMana.MANA_PER_MB - 1, Integer.parseInt(value))); }
+                catch (NumberFormatException ignored) { }
+            }
             case 'a' -> {
                 Link link = Link.decode(value);
                 if (link != null) auxiliaries.add(link);

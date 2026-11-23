@@ -10,6 +10,7 @@ import net.minecraftforge.fml.loading.FMLPaths;
 public final class PylonIntegrationsMod {
     public PylonIntegrationsMod() {
         IntegrationConfig.load(FMLPaths.CONFIGDIR.get());
+        ManaRegistration.register(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus());
         if (ModList.get().isLoaded("gash_super_pylons") && ModList.get().isLoaded("ironpedestals")) {
             net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(PylonIntegrationsMod::rightClick);
         }

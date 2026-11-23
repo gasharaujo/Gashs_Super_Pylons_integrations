@@ -8,8 +8,9 @@ import net.neoforged.fml.loading.FMLPaths;
 
 @Mod(IntegrationConfig.ID)
 public final class PylonIntegrationsMod {
-    public PylonIntegrationsMod() {
+    public PylonIntegrationsMod(net.neoforged.bus.api.IEventBus bus) {
         IntegrationConfig.load(FMLPaths.CONFIGDIR.get());
+        ManaRegistration.register(bus);
         if (ModList.get().isLoaded("gash_super_pylons") && ModList.get().isLoaded("ironpedestals")) {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(PylonIntegrationsMod::rightClick);
         }

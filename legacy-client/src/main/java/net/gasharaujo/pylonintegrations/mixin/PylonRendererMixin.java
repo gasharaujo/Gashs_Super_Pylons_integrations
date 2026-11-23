@@ -34,6 +34,7 @@ abstract class PylonRendererMixin {
         target = "Lnet/gasharaujo/superpylons/block/SuperPylonBlockEntity;getInstalledUpgrades()Ljava/util/List;"))
     private static List<PylonUpgrade> gspi$displayMachine(SuperPylonBlockEntity pylon) {
         var upgrades = pylon.getInstalledUpgrades();
+        if (!MachineUpgradeDisplay.modelStamps()) return upgrades;
         var machine = CreateProcessing.installedMachine(pylon);
         return machine.isEmpty() ? upgrades : new MachineUpgradeDisplay(upgrades, machine);
     }
@@ -54,12 +55,16 @@ abstract class PylonRendererMixin {
     private void gspi$cogwheels(SuperPylonBlockEntity entity, float partial, PoseStack pose,
                                 MultiBufferSource buffers, int light, int overlay, CallbackInfo callback) {
         var level = entity.getLevel();
-        if (level == null || !CreateProcessing.isAuxiliary(entity)) return;
-        var cogwheel = Platform.item("create:cogwheel");
-        if (cogwheel.isEmpty()) return;
+        if (level == null) return;
         float ticks = (level.getGameTime() % 24000) + partial;
         var renderer = Minecraft.getInstance().getItemRenderer();
-        CogwheelOrbit.draw(pose, ticks,
-            () -> renderer.renderStatic(cogwheel, ItemDisplayContext.FIXED, light, overlay, pose, buffers, level, 0));
+        if (CreateProcessing.isBotaniaAuxiliary(entity)) {
+            CogwheelOrbit.draw(pose, ticks, index -> renderer.renderStatic(CogwheelOrbit.petal(index),
+                ItemDisplayContext.FIXED, light, overlay, pose, buffers, level, 0));
+        } else if (CreateProcessing.isAuxiliary(entity)) {
+            var cogwheel = Platform.item("create:cogwheel");
+            if (!cogwheel.isEmpty()) CogwheelOrbit.draw(pose, ticks,
+                () -> renderer.renderStatic(cogwheel, ItemDisplayContext.FIXED, light, overlay, pose, buffers, level, 0));
+        }
     }
 }

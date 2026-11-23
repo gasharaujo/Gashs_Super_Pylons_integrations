@@ -40,6 +40,7 @@ abstract class PylonRendererMixin {
         at = @At(value = "INVOKE", target = "Lnet/gasharaujo/superpylons/block/SuperPylonBlockEntity;getInstalledUpgrades()Ljava/util/List;"))
     private List<PylonUpgrade> gspi$displayMachine(SuperPylonBlockEntity pylon) {
         var upgrades = pylon.getInstalledUpgrades();
+        if (!MachineUpgradeDisplay.modelStamps()) return upgrades;
         var machine = CreateProcessing.installedMachine(pylon);
         if (machine.isEmpty()) return upgrades;
         var kind = CreateMachine.of(machine);
@@ -70,7 +71,8 @@ abstract class PylonRendererMixin {
     @Inject(method = "extractRenderState(Lnet/gasharaujo/superpylons/block/SuperPylonBlockEntity;Lnet/gasharaujo/superpylons/client/SuperPylonRenderer$State;FLnet/minecraft/world/phys/Vec3;Lnet/minecraft/client/renderer/feature/ModelFeatureRenderer$CrumblingOverlay;)V", at = @At("RETURN"))
     private void gspi$cogwheelModel(SuperPylonBlockEntity entity, State state, float partial, Vec3 camera,
                                     CrumblingOverlay breaking, CallbackInfo callback) {
-        var model = ((CogwheelRenderState) (Object) state).gspi$cogwheel();
+        var orbit = (CogwheelRenderState) (Object) state;
+        var model = orbit.gspi$cogwheel();
         ItemStack item = CreateProcessing.isAuxiliary(entity) ? Platform.item("create:cogwheel") : ItemStack.EMPTY;
         var minecraft = Minecraft.getInstance();
         if (!item.isEmpty() && minecraft.getResourceManager().getResource(Identifier.parse("create:items/cogwheel.json")).isEmpty()) {
@@ -78,13 +80,23 @@ abstract class PylonRendererMixin {
         }
         minecraft.getItemModelResolver().updateForTopItem(model, item, ItemDisplayContext.FIXED,
             entity.getLevel(), null, 0);
+        boolean botania = CreateProcessing.isBotaniaAuxiliary(entity);
+        var petals = orbit.gspi$petals();
+        for (int index = 0; index < petals.length; index++) {
+            minecraft.getItemModelResolver().updateForTopItem(petals[index], botania ? CogwheelOrbit.petal(index) : ItemStack.EMPTY,
+                ItemDisplayContext.FIXED, entity.getLevel(), null, 0);
+        }
     }
 
     @Inject(method = "submit(Lnet/gasharaujo/superpylons/client/SuperPylonRenderer$State;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V", at = @At("RETURN"))
     private void gspi$cogwheelOrbit(State state, PoseStack pose, SubmitNodeCollector collector,
                                    CameraRenderState camera, CallbackInfo callback) {
-        var model = ((CogwheelRenderState) (Object) state).gspi$cogwheel();
+        var orbit = (CogwheelRenderState) (Object) state;
+        var model = orbit.gspi$cogwheel();
         if (!model.isEmpty()) CogwheelOrbit.draw(pose, state.ticks,
             () -> model.submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0));
+        var petals = orbit.gspi$petals();
+        if (!petals[0].isEmpty()) CogwheelOrbit.draw(pose, state.ticks,
+            index -> petals[index].submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0));
     }
 }

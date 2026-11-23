@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
+import net.gasharaujo.pylonintegrations.BotaniaMana;
 import net.gasharaujo.pylonintegrations.CreateMachine;
 import net.gasharaujo.pylonintegrations.CreateProcessing;
 import net.gasharaujo.pylonintegrations.IntegrationState;
@@ -29,6 +30,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -96,7 +98,8 @@ abstract class PylonMixin implements PylonIntegrationAccess {
 
     @Inject(method = "install", at = @At("HEAD"), cancellable = true)
     private void gspi$protectProcessingSlot(Player player, ItemStack stack, PylonUpgrade upgrade, CallbackInfo callback) {
-        if (upgrade.slot() == PylonUpgrade.Slot.PROCESSING && (gspi$state.installed() || CreateProcessing.isAuxiliary(gspi$self()))) {
+        if (upgrade.slot() == PylonUpgrade.Slot.PROCESSING && (gspi$state.installed() ||
+            CreateProcessing.isAuxiliary(gspi$self()) || CreateProcessing.isBotaniaAuxiliary(gspi$self()))) {
             CreateProcessing.message(player, "processing_occupied");
             callback.cancel();
         }
@@ -104,7 +107,7 @@ abstract class PylonMixin implements PylonIntegrationAccess {
 
     @Inject(method = "applyUpgradeSetup", at = @At("HEAD"), cancellable = true)
     private void gspi$protectSetup(Player player, String setup, CallbackInfo callback) {
-        if (!gspi$state.installed() && !CreateProcessing.isAuxiliary(gspi$self())) return;
+        if (!gspi$state.installed() && !CreateProcessing.isAuxiliary(gspi$self()) && !CreateProcessing.isBotaniaAuxiliary(gspi$self())) return;
         for (String id : setup.split(",")) {
             var upgrade = PylonUpgrade.byId(id);
             if (upgrade == null || upgrade.slot() != PylonUpgrade.Slot.PROCESSING) continue;
@@ -136,18 +139,34 @@ abstract class PylonMixin implements PylonIntegrationAccess {
 
     @Inject(method = "isTank", at = @At("HEAD"), cancellable = true)
     private void gspi$spoutTank(CallbackInfoReturnable<Boolean> callback) {
-        if (gspi$isSpout()) callback.setReturnValue(true);
+        if (gspi$isSpout() || gspi$state.botania() != null) callback.setReturnValue(true);
     }
 
     @Inject(method = "canFillFluid", at = @At("HEAD"), cancellable = true)
     private void gspi$spoutFluid(Fluid fluid, CallbackInfoReturnable<Boolean> callback) {
-        if (gspi$isSpout() && fluid != Fluids.EMPTY) callback.setReturnValue(true);
+        if (BotaniaMana.hasRemainder(gspi$self()) && !BotaniaMana.isMana(fluid)) callback.setReturnValue(false);
+        else if (gspi$state.botania() != null && BotaniaMana.acceptsFluid(gspi$state.botania(), fluid)) callback.setReturnValue(true);
+        else if (gspi$isSpout() && fluid != Fluids.EMPTY) callback.setReturnValue(true);
+    }
+
+    @Inject(method = "getFluidCapacity", at = @At("RETURN"), cancellable = true)
+    private void gspi$reserveManaRemainder(CallbackInfoReturnable<Long> callback) {
+        long capacity = callback.getReturnValueJ();
+        if (capacity > 0 && BotaniaMana.hasRemainder(gspi$self())) callback.setReturnValue(capacity - 1);
+    }
+
+    @Redirect(method = {"tryRemoveUpgrade", "applyUpgradeSetup"}, at = @At(value = "INVOKE",
+        target = "Lnet/gasharaujo/superpylons/block/PylonBlockEntityBase;getFluidAmount()J"))
+    private long gspi$occupiedFluid(PylonBlockEntityBase pylon) {
+        long volume = pylon.getFluidAmount();
+        return volume < Long.MAX_VALUE && BotaniaMana.hasRemainder(pylon) ? volume + 1 : volume;
     }
 
     @Inject(method = "tick", at = @At("RETURN"))
     private void gspi$process(ServerLevel server, CallbackInfo callback) {
-        if (!gspi$state.installed() && !gspi$state.pendingItems && gspi$state.pendingFluids.isEmpty()) return;
         var pylon = gspi$self();
+        if (!pylon.isHub() && !pylon.isRemoved()) BotaniaMana.update(pylon);
+        if (!gspi$state.installed() && !gspi$state.pendingItems && gspi$state.pendingFluids.isEmpty()) return;
         if (!pylon.isHub() && !pylon.isRemoved() && !automationPaused()) CreateProcessing.tick(pylon, server);
     }
 
@@ -180,6 +199,6 @@ abstract class PylonMixin implements PylonIntegrationAccess {
 
     @Inject(method = "hasPackedDrop", at = @At("HEAD"), cancellable = true)
     private void gspi$keepFluidResults(CallbackInfoReturnable<Boolean> callback) {
-        if (!gspi$state.pendingFluids.isEmpty()) callback.setReturnValue(true);
+        if (!gspi$state.pendingFluids.isEmpty() || BotaniaMana.hasRemainder(gspi$self())) callback.setReturnValue(true);
     }
 }

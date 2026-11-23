@@ -131,6 +131,16 @@ public final class Platform {
         return fluid.isEmpty() || amount == 0 ? null : new FluidInput(pylon, fluid, fluid.getFluid(), amount);
     }
 
+    static Object manaReceiver(ServerLevel level, BlockPos pos, Direction side) {
+        var block = level.getBlockEntity(pos);
+        return block == null ? null : block.getCapability(ManaRegistration.receiverCapability(), side).orElse(null);
+    }
+
+    static int moveManaFluid(PylonBlockEntityBase pylon, int amount, boolean insert, boolean simulate) {
+        var fluid = ManaRegistration.FLUID.get();
+        return moveFluid(new FluidInput(pylon, new FluidStack(fluid, amount), fluid, amount), amount, insert, simulate);
+    }
+
     static int moveFluid(FluidInput input, int amount, boolean restore, boolean simulate) {
         var tank = ((SuperPylonBlockEntity) input.pylon()).getFluidHandler();
         var request = new FluidStack((FluidStack) input.stack(), amount);

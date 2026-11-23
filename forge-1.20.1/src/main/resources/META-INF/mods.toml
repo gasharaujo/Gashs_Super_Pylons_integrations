@@ -8,7 +8,7 @@ modId = "gash_super_pylons_integrations"
 version = "${version}"
 displayName = "Gash's Super Pylons Integrations"
 authors = "Gasharaujo"
-description = "Optional Create processing and Iron Pedestals connections for Super Pylons."
+description = "Optional Create, Botania and Iron Pedestals integrations for Super Pylons."
 
 
 [[dependencies.gash_super_pylons_integrations]]
@@ -41,6 +41,13 @@ side = "BOTH"
 
 [[dependencies.gash_super_pylons_integrations]]
 modId = "ironpedestals"
+mandatory = false
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.gash_super_pylons_integrations]]
+modId = "botania"
 mandatory = false
 versionRange = "[0,)"
 ordering = "AFTER"
