@@ -26,8 +26,8 @@ public final class CogwheelOrbit {
             pose.pushPose();
             pose.translate(0.5 + Math.cos(radians) * 0.30, 0.51 + Math.sin(radians * 2) * 0.075,
                 0.5 + Math.sin(radians) * 0.30);
-            pose.mulPose(Axis.YP.rotationDegrees(-angle));
-            pose.mulPose(Axis.ZP.rotationDegrees(ticks * 13.0F + index * 45.0F));
+            Platform.rotate(pose, Axis.YP.rotationDegrees(-angle));
+            Platform.rotate(pose, Axis.ZP.rotationDegrees(ticks * 13.0F + index * 45.0F));
             pose.scale(0.27F, 0.27F, 0.27F);
             drawItem.accept(index);
             pose.popPose();

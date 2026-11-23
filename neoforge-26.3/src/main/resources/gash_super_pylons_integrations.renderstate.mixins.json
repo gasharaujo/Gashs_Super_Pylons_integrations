@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.gasharaujo.pylonintegrations.mixin",
+  "plugin": "net.gasharaujo.pylonintegrations.mixin.IntegrationMixins",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["PylonRenderStateMixin"]
+}

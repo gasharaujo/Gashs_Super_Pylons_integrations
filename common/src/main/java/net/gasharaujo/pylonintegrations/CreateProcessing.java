@@ -99,7 +99,7 @@ public final class CreateProcessing {
         var machine = state.machine(server);
         boolean tank = state.kind() == CreateMachine.SPOUT || state.botania() != null;
         state.setMachine(ItemStack.EMPTY);
-        if (!machine.isEmpty()) player.getInventory().placeItemBackInInventory(machine);
+        if (!machine.isEmpty()) Platform.returnToInventory(player, machine);
         if (tank) access.integrationCapabilitiesChanged();
         access.integrationSync();
         message(player, "removed");
