@@ -7,6 +7,7 @@ Addon de **Gasharaujo** para usar máquinas do Create e do Botania e conexões d
 | 1.20.1 | Forge 47.4.10 | 17 | Create 6.0.8 |
 | 1.21.1 | NeoForge 21.1.248 | 21 | Create 6.0.10 |
 | 26.1.2 | NeoForge 26.1.2.109 | 25 | Create: Adapted 1.27 |
+| 26.3 | NeoForge 26.3.0.113 | 25 | — |
 
 O addon pode carregar sozinho. Para usar uma integração, instale também o Super Pylons 1.2.0 ou mais recente e a versão do outro mod para seu Minecraft e loader. [Super Pylons](https://github.com/gasharaujo/gash_super_pylons/releases) · [Create](https://www.curseforge.com/minecraft/mc-mods/create/files/all) · [Create: Adapted para 26.1.2](https://www.curseforge.com/minecraft/mc-mods/create-adapted/files/9031199)
 
@@ -55,7 +56,7 @@ Quando há várias receitas elegíveis, o pylon aplica os filtros de **Entrada**
 - **Pylon → pedestal**. Clique no pylon com o cabo de recurso do Super Pylons e clique no pedestal para concluir. Repita com um cabo do mesmo tipo para desfazer e recuperar o cabo instalado.
 - **Pedestal → pylon**. Selecione o pedestal como emissor com o Linking Tool do Iron Pedestals e clique no pylon. O destino recebe os recursos que seu tipo de armazenamento aceita.
 
-A integração foi implementada para os blocos e a ferramenta do Iron Pedestals (`ironpedestals`). O JAR Iron Pedestals 0.0.5 localizado exige Minecraft 26.3. As conexões ainda precisam de validação com uma versão do Iron Pedestals que rode em um dos três alvos deste addon.
+A integração foi implementada para os blocos e a ferramenta do Iron Pedestals (`ironpedestals`). O Iron Pedestals 0.0.5 exige Minecraft 26.3.
 
 ## Configuração
 
@@ -63,6 +64,20 @@ O jogo cria `config/gash_super_pylons_integrations.properties` na primeira execu
 
 ## Compilação
 
-Execute `./gradlew build` no diretório `forge-1.20.1`, `neoforge-1.21.1` ou `neoforge-26.1.2` com o Java correspondente. No Windows, use `gradlew.bat build`.
+Execute `./gradlew build` no diretório `forge-1.20.1`, `neoforge-1.21.1`, `neoforge-26.1.2` ou `neoforge-26.3` com o Java correspondente. No Windows, use `gradlew.bat build`.
 
-Cada JAR é gerado em `build/libs` no respectivo diretório. O build usa o JAR oficial do Super Pylons 1.2.0 para compilar. A opção `-PsuperPylonsJar=<arquivo>` permite apontar para uma cópia local.
+Cada JAR é gerado em `build/libs` no respectivo diretório. O build usa o Super Pylons 1.2.0 para compilar. Em 26.3, ele procura o JAR compilado no projeto vizinho. A opção `-PsuperPylonsJar=<arquivo>` permite apontar para uma cópia local em qualquer versão.
+
+## Teste de regressão da varinha do Botania
+
+Inicie um servidor local de teste com o Super Pylons, o addon e o Botania para sua versão. Passe `-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:5005` como argumento da JVM do servidor. Em um mundo de teste sem outras flores carregadas, execute estes comandos no console.
+
+```mcfunction
+forceload add 0 0
+setblock 3 79 5 minecraft:dirt
+setblock 2 80 5 gash_super_pylons:super_pylon{upgrades:"fluid_storage_upgrade"}
+setblock 4 80 5 botania:mana_spreader
+setblock 3 80 5 botania:endoflame{collectorX:2,collectorY:80,collectorZ:5}
+```
+
+Rode `java --add-modules jdk.jdi tests/BotaniaWandHudProbe.java 5005 velrondevs` com Java 21 ou mais recente. Para o Botania original, use `vazkii` no último argumento. O teste executa o método do ícone do HUD para um vínculo salvo, um vínculo novo, uma flor sem vínculo e uma flor vinculada a um Mana Spreader.

@@ -31,7 +31,7 @@ side = "BOTH"
 
 [[dependencies.gash_super_pylons_integrations]]
 modId = "gash_super_pylons"
-type = "required"
+type = "optional"
 versionRange = "[1.2.0,)"
 ordering = "AFTER"
 side = "BOTH"

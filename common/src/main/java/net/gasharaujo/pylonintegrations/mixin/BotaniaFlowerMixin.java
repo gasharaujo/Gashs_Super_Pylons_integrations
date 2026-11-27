@@ -15,7 +15,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
-@Mixin(targets = "vazkii.botania.api.block_entity.BindableSpecialFlowerBlockEntity", remap = false)
+@Mixin(targets = {
+    "vazkii.botania.api.block_entity.BindableSpecialFlowerBlockEntity",
+    "velrondevs.botania.api.block_entity.BindableSpecialFlowerBlockEntity"
+}, remap = false)
 abstract class BotaniaFlowerMixin {
     @Shadow @Final private Class<?> bindClass;
     @Shadow public abstract BlockPos getBindingPos();
@@ -39,6 +42,7 @@ abstract class BotaniaFlowerMixin {
     private void gspi$usePylonIcon(CallbackInfoReturnable<ItemStack> callback) {
         var pylon = gspi$pylonAt(getBindingPos());
         if (pylon != null && bindClass.isInstance(BotaniaMana.receiver(pylon))) {
+            // The mana receiver is a proxy. Botania's HUD expects a block entity for its icon.
             callback.setReturnValue(new ItemStack(pylon.getBlockState().getBlock()));
         }
     }
