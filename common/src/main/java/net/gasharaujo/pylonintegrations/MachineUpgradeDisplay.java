@@ -41,7 +41,7 @@ public final class MachineUpgradeDisplay extends AbstractList<PylonUpgrade> {
     }
 
     public static void orientCrushingWheel(PoseStack pose) {
-        pose.mulPose(Axis.XP.rotationDegrees(90));
+        Platform.rotate(pose, Axis.XP.rotationDegrees(90));
         pose.scale(CRUSHING_WHEEL_SCALE, CRUSHING_WHEEL_SCALE, CRUSHING_WHEEL_SCALE);
     }
 

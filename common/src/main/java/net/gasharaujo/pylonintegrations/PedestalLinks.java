@@ -69,7 +69,7 @@ public final class PedestalLinks {
         var anchor = new Link(target.getBlockPos(), id);
         var link = new PedestalWire(anchor, type, false);
         if (access.integrations().pedestalWires.remove(link)) {
-            player.getInventory().placeItemBackInInventory(Platform.item("gash_super_pylons:" + type.id()));
+            Platform.returnToInventory(player, Platform.item("gash_super_pylons:" + type.id()));
             access.integrationSync();
             CreateProcessing.message(player, "wire_removed");
             return;

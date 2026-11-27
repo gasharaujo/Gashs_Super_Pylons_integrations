@@ -193,4 +193,12 @@ public final class Platform {
         try { return java.util.UUID.fromString(saved); }
         catch (IllegalArgumentException ignored) { return null; }
     }
+
+    static void returnToInventory(net.minecraft.world.entity.player.Player player, net.minecraft.world.item.ItemStack stack) {
+        player.getInventory().placeItemBackInInventory(stack);
+    }
+
+    static void rotate(com.mojang.blaze3d.vertex.PoseStack pose, org.joml.Quaternionf rotation) {
+        pose.mulPose(rotation);
+    }
 }
