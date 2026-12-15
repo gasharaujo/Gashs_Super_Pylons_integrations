@@ -1,0 +1,11 @@
+{
+  "item": "create:encased_fan",
+  "slot": "processing",
+  "addon": "gash_super_pylons_integrations:create/fan",
+  "tier": 1,
+  "value": 1,
+  "multiplier": 1,
+  "parameters": {
+    "native_tick": 1
+  }
+}

@@ -23,6 +23,15 @@ public enum BotaniaMachine {
     String configKey() { return "botania." + block; }
     boolean enabled() { return BotaniaApi.enabled() && IntegrationConfig.enabled(configKey()); }
 
+    String addonId() {
+        return "gash_super_pylons_integrations:botania/" + name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    static BotaniaMachine fromAddon(String id) {
+        for (BotaniaMachine machine : values()) if (machine.addonId().equals(id)) return machine;
+        return null;
+    }
+
     static BotaniaMachine of(ItemStack stack) {
         if (stack.isEmpty()) return null;
         var id = BuiltInRegistries.ITEM.getKey(stack.getItem());

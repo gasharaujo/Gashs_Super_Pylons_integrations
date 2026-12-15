@@ -7,12 +7,16 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import net.gasharaujo.superpylons.block.PylonWire;
+import net.gasharaujo.superpylons.block.PylonUpgradeData;
+import net.gasharaujo.superpylons.block.PylonUpgrade;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 public final class IntegrationState {
     private static final String PREFIX = "gspi=";
     private String machineData = "";
+    private String definitionId = "";
     private ItemStack machine;
     private CreateMachine kind;
     private BotaniaMachine botania;
@@ -58,9 +62,30 @@ public final class IntegrationState {
 
     public void setMachine(ItemStack stack) {
         machine = stack;
-        kind = CreateMachine.of(stack);
-        botania = BotaniaMachine.of(stack);
         machineData = "";
+        if (stack.isEmpty()) {
+            definitionId = "";
+            kind = null;
+            botania = null;
+        }
+    }
+
+    public void install(ItemStack stack, PylonUpgradeData.Definition definition) {
+        setMachine(stack);
+        definitionId = definition.id();
+        kind = CreateMachine.fromAddon(definition.addon());
+        botania = BotaniaMachine.fromAddon(definition.addon());
+    }
+
+    PylonUpgradeData.Definition definition(Level level) {
+        ItemStack stack = machine(level);
+        if (stack.isEmpty()) return null;
+        var definition = definitionId.isEmpty() ? PylonUpgradeData.forItem(level, stack) :
+            PylonUpgradeData.definition(level, definitionId);
+        if (definition == null || definition.slot() != PylonUpgrade.Slot.PROCESSING ||
+            !definition.item().equals(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString())) return null;
+        String addon = kind != null ? kind.addonId() : botania != null ? botania.addonId() : "";
+        return definition.addon().equals(addon) ? definition : null;
     }
 
     public CreateMachine kind() { return kind; }
@@ -90,6 +115,7 @@ public final class IntegrationState {
         var fields = new ArrayList<String>();
         if (machine != null && level != null && !machine.isEmpty()) machineData = Platform.writeItem(level, machine);
         if (!machineData.isEmpty()) fields.add("m:" + escape(machineData));
+        if (!definitionId.isEmpty()) fields.add("d:" + definitionId);
         if (kind != null) fields.add("k:" + kind.name());
         if (botania != null) fields.add("b:" + botania.name());
         if (manaRemainder > 0) fields.add("u:" + manaRemainder);
@@ -106,6 +132,7 @@ public final class IntegrationState {
 
     public void load(String upgrades) {
         machineData = "";
+        definitionId = "";
         machine = null;
         kind = null;
         botania = null;
@@ -127,6 +154,7 @@ public final class IntegrationState {
         String value = entry.substring(2);
         switch (entry.charAt(0)) {
             case 'm' -> machineData = unescape(value);
+            case 'd' -> definitionId = value;
             case 'k' -> {
                 try {
                     kind = CreateMachine.valueOf(value);

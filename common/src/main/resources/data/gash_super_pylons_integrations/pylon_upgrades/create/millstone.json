@@ -1,0 +1,11 @@
+{
+  "item": "create:millstone",
+  "slot": "processing",
+  "addon": "gash_super_pylons_integrations:create/millstone",
+  "tier": 1,
+  "value": 1,
+  "multiplier": 1,
+  "parameters": {
+    "native_tick": 1
+  }
+}

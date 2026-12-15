@@ -36,6 +36,15 @@ public enum CreateMachine {
             (this != COMPACTING || IntegrationConfig.enabled("create.press"));
     }
 
+    String addonId() {
+        return "gash_super_pylons_integrations:create/" + name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    static CreateMachine fromAddon(String id) {
+        for (CreateMachine machine : values()) if (machine.addonId().equals(id)) return machine;
+        return null;
+    }
+
     public static CreateMachine of(ItemStack stack) {
         if (stack.isEmpty()) return null;
         var id = BuiltInRegistries.ITEM.getKey(stack.getItem());

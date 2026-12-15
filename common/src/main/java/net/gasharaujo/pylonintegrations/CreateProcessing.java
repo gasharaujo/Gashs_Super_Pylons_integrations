@@ -8,6 +8,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.gasharaujo.superpylons.block.PylonBlockEntityBase;
 import net.gasharaujo.superpylons.block.PylonUpgrade;
+import net.gasharaujo.superpylons.block.PylonUpgradeData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -51,13 +52,15 @@ public final class CreateProcessing {
     public static boolean install(PylonBlockEntityBase pylon, Player player, InteractionHand hand) {
         if (pylon.isHub() || player.isSpectator()) return false;
         ItemStack held = player.getItemInHand(hand);
-        CreateMachine kind = CreateMachine.of(held);
-        BotaniaMachine botania = BotaniaMachine.of(held);
+        var definition = PylonUpgradeData.forItem(pylon.getLevel(), held);
+        if (definition == null || definition.slot() != PylonUpgrade.Slot.PROCESSING) return false;
+        CreateMachine kind = CreateMachine.fromAddon(definition.addon());
+        BotaniaMachine botania = BotaniaMachine.fromAddon(definition.addon());
         if ((kind == null || !kind.enabled()) && (botania == null || !botania.enabled())) return false;
         if (!(pylon.getLevel() instanceof ServerLevel)) return true;
         var access = PylonIntegrationAccess.of(pylon);
         var state = access.integrations();
-        if (pylon.getProcessing() != null || state.installed() || state.owner != null && activeOwner(pylon) != null) {
+        if (pylon.hasUpgradeSlot(PylonUpgrade.Slot.PROCESSING) || state.installed() || state.owner != null && activeOwner(pylon) != null) {
             message(player, "processing_occupied");
             return true;
         }
@@ -69,7 +72,7 @@ public final class CreateProcessing {
             message(player, "super_required");
             return true;
         }
-        state.setMachine(held.split(1));
+        state.install(held.split(1), definition);
         if (kind == CreateMachine.SPOUT || botania != null) access.integrationCapabilitiesChanged();
         access.integrationSync();
         player.sendSystemMessage(Component.translatable("message.gash_super_pylons_integrations.installed",
@@ -107,15 +110,14 @@ public final class CreateProcessing {
     }
 
     public static PylonUpgrade upgrade(PylonBlockEntityBase pylon, PylonUpgrade.Slot slot) {
-        for (PylonUpgrade upgrade : pylon.getInstalledUpgrades()) {
-            if (upgrade.slot() == slot) return upgrade;
-        }
-        return null;
+        return pylon.getUpgrade(slot);
     }
 
     private static int reach(PylonBlockEntityBase source) {
-        var upgrade = upgrade(source, PylonUpgrade.Slot.RANGE);
-        return 2 + (upgrade == null ? 0 : upgrade.tier());
+        var upgrade = source.getUpgradeDefinition(PylonUpgrade.Slot.RANGE);
+        var machine = PylonIntegrationAccess.of(source).integrations().definition(source.getLevel());
+        int base = 2 + (upgrade == null ? 0 : upgrade.tier());
+        return machine == null ? base : machine.parameter("auxiliary_range", base);
     }
 
     private static Link anchor(PylonBlockEntityBase pylon) {
@@ -237,8 +239,9 @@ public final class CreateProcessing {
         var state = access.integrations();
         CreateMachine kind = state.kind();
         if (!state.installed() && !state.pendingItems && state.pendingFluids.isEmpty()) return;
-        var speed = upgrade(pylon, PylonUpgrade.Slot.SPEED);
-        int interval = speed == null ? 60 : speed.value();
+        var definition = state.definition(server);
+        int interval = definition != null && definition.interval() != 0 ? definition.interval() :
+            pylon.upgradeValue(PylonUpgrade.Slot.SPEED, 60, 1, 72_000);
         if (Math.floorMod(server.getGameTime(), interval) != Math.floorMod(pylon.getBlockPos().hashCode(), interval)) return;
         var out = access.integrationOutput(server);
         BlockPos target = pylon.getBlockPos().relative(pylon.workDirection());
@@ -252,10 +255,12 @@ public final class CreateProcessing {
         }
         flushFluids(pylon, server, target, state);
         if (!access.integrationOutputBuffer().isEmpty() || !state.pendingFluids.isEmpty()) return;
-        if (pylon.isWorkshop() || pylon.getProcessing() != null || pylon.isVoid() || state.machine(server).isEmpty()) return;
+        if (pylon.isWorkshop() || pylon.hasUpgradeSlot(PylonUpgrade.Slot.PROCESSING) || pylon.isVoid() || definition == null) return;
         var botania = state.botania();
         if (kind == null && (botania == null || !botania.enabled() || out == null)) return;
         if (kind != null && (!kind.enabled() || kind == CreateMachine.SANDPAPER && !pylon.hasSuperUpgrade())) return;
+        PylonUpgradeData.run(new PylonUpgradeData.Context(pylon, server, definition));
+        if (pylon.isRemoved() || definition.parameter("native_tick", 1) == 0) return;
         var auxiliaries = new ArrayList<PylonBlockEntityBase>();
         for (Link link : state.auxiliaries) {
             var candidate = resolve(server, link);
@@ -265,18 +270,19 @@ public final class CreateProcessing {
                 auxiliaries.add(candidate);
             }
         }
-        var quantity = upgrade(pylon, PylonUpgrade.Slot.QUANTITY);
-        int amount = quantity == null ? 1 : quantity.value();
+        int quantity = pylon.upgradeValue(PylonUpgrade.Slot.QUANTITY, 1, 1, 4096);
+        int amount = definition.scaled((int) Math.min(4096, (long) quantity * definition.value()), 0, 4096);
+        boolean compacting = definition.parameter("compacting", 1) != 0 && CreateMachine.COMPACTING.enabled();
         if (kind == null) {
             BotaniaProcessing.tick(pylon, server, botania, auxiliaries, out, amount);
             return;
         }
-        if (kind == CreateMachine.PRESS && !auxiliaries.isEmpty() && CreateMachine.COMPACTING.enabled()) kind = CreateMachine.COMPACTING;
+        if (kind == CreateMachine.PRESS && !auxiliaries.isEmpty() && compacting) kind = CreateMachine.COMPACTING;
         if (kind.auxiliaries() == 1 && auxiliaries.size() != 1) return;
         for (int i = 0; i < amount && !pylon.isRemoved(); i++) {
             try {
                 Plan plan = plan(pylon, server, kind, auxiliaries);
-                if (plan == null && kind == CreateMachine.PRESS && CreateMachine.COMPACTING.enabled()) {
+                if (plan == null && kind == CreateMachine.PRESS && compacting) {
                     plan = plan(pylon, server, CreateMachine.COMPACTING, auxiliaries);
                 }
                 if (plan == null || !run(pylon, server, target, out, plan, kind)) return;
