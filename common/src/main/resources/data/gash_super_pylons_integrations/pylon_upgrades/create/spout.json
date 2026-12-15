@@ -1,0 +1,11 @@
+{
+  "item": "create:spout",
+  "slot": "processing",
+  "addon": "gash_super_pylons_integrations:create/spout",
+  "tier": 1,
+  "value": 1,
+  "multiplier": 1,
+  "parameters": {
+    "native_tick": 1
+  }
+}

@@ -13,6 +13,8 @@ import net.gasharaujo.pylonintegrations.PedestalLinks;
 import net.gasharaujo.pylonintegrations.PylonIntegrationAccess;
 import net.gasharaujo.superpylons.block.PylonBlockEntityBase;
 import net.gasharaujo.superpylons.block.PylonUpgrade;
+import net.gasharaujo.superpylons.block.PylonUpgradeData;
+import net.gasharaujo.superpylons.block.PylonUpgradeData.Definition;
 import net.gasharaujo.superpylons.block.PylonWire;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -97,7 +99,7 @@ abstract class PylonMixin implements PylonIntegrationAccess {
     }
 
     @Inject(method = "install", at = @At("HEAD"), cancellable = true)
-    private void gspi$protectProcessingSlot(Player player, ItemStack stack, PylonUpgrade upgrade, CallbackInfo callback) {
+    private void gspi$protectProcessingSlot(Player player, ItemStack stack, Definition upgrade, CallbackInfo callback) {
         if (upgrade.slot() == PylonUpgrade.Slot.PROCESSING && (gspi$state.installed() ||
             CreateProcessing.isAuxiliary(gspi$self()) || CreateProcessing.isBotaniaAuxiliary(gspi$self()))) {
             CreateProcessing.message(player, "processing_occupied");
@@ -109,7 +111,7 @@ abstract class PylonMixin implements PylonIntegrationAccess {
     private void gspi$protectSetup(Player player, String setup, CallbackInfo callback) {
         if (!gspi$state.installed() && !CreateProcessing.isAuxiliary(gspi$self()) && !CreateProcessing.isBotaniaAuxiliary(gspi$self())) return;
         for (String id : setup.split(",")) {
-            var upgrade = PylonUpgrade.byId(id);
+            var upgrade = PylonUpgradeData.setupDefinition(gspi$self().getLevel(), id);
             if (upgrade == null || upgrade.slot() != PylonUpgrade.Slot.PROCESSING) continue;
             CreateProcessing.message(player, "processing_occupied");
             callback.cancel();
@@ -173,6 +175,14 @@ abstract class PylonMixin implements PylonIntegrationAccess {
     @Inject(method = "tickTransfers", at = @At("RETURN"))
     private void gspi$transfer(ServerLevel server, CallbackInfo callback) {
         PedestalLinks.tick(gspi$self(), server);
+    }
+
+    @Inject(method = "debugAuxiliaries", at = @At("RETURN"), cancellable = true)
+    private void gspi$debugAuxiliaries(CallbackInfoReturnable<List<BlockPos>> callback) {
+        if (gspi$state.auxiliaries.isEmpty()) return;
+        var positions = new ArrayList<>(callback.getReturnValue());
+        for (var auxiliary : gspi$state.auxiliaries) positions.add(auxiliary.position());
+        callback.setReturnValue(List.copyOf(positions));
     }
 
     @Inject(method = "outgoingWires", at = @At("RETURN"), cancellable = true)

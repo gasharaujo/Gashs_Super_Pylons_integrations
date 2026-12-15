@@ -81,3 +81,7 @@ setblock 3 80 5 botania:endoflame{collectorX:2,collectorY:80,collectorZ:5}
 ```
 
 Rode `java --add-modules jdk.jdi tests/BotaniaWandHudProbe.java 5005 velrondevs` com Java 21 ou mais recente. Para o Botania original, use `vazkii` no último argumento. O teste executa o método do ícone do HUD para um vínculo salvo, um vínculo novo, uma flor sem vínculo e uma flor vinculada a um Mana Spreader.
+
+## Upgrades por datapack
+
+As máquinas de Create e Botania são definidas em `data/gash_super_pylons_integrations/pylon_upgrades`. O campo `addon` seleciona a máquina, `value` e `multiplier` ajustam o número de operações e `parameters.auxiliary_range` ajusta o alcance para conectar auxiliares. Com `parameters.native_tick` em 0, use `action` ou `function` para substituir o processamento padrão.

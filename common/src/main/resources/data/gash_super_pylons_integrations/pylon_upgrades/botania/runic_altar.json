@@ -1,0 +1,11 @@
+{
+  "item": "botania:runic_altar",
+  "slot": "processing",
+  "addon": "gash_super_pylons_integrations:botania/altar",
+  "tier": 1,
+  "value": 1,
+  "multiplier": 1,
+  "parameters": {
+    "native_tick": 1
+  }
+}
